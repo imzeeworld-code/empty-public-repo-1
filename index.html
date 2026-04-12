@@ -1,1 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>WOD Deployer — World of Discoveries</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#070707;
+  --bg2:#0F0F0F;
+  --surface:#141414;
+  --surface2:#1C1C1C;
+  --border:#252525;
+  --border2:#333;
+  --gold:#D4A017;
+  --gold2:#F0C040;
+  --gold3:#8A6510;
+  --text:#EBEBEB;
+  --muted:#5A5A5A;
+  --muted2:#888;
+  --success:#27AE60;
+  --error:#C0392B;
+  --info:#2980B9;
+  --r:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle at 20% 20%,rgba(212,160,23,0.03) 0%,transparent 50%),radial-gradient(circle at 80% 80%,rgba(212,160,23,0.02) 0%,transparent 50%);pointer-events:none;z-index:0;}
 
+/* ── SCREENS ── */
+.screen{display:none;position:relative;z-index:1;min-height:100vh;}
+.screen.active{display:block;}
+
+/* ── NAV BAR ── */
+.navbar{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom,0);}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px 8px;cursor:pointer;gap:4px;transition:all .2s;border:none;background:none;color:var(--muted);}
+.nav-item.active{color:var(--gold);}
+.nav-item svg{width:22px;height:22px;}
+.nav-item span{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;}
+.nav-dot{width:4px;height:4px;background:var(--gold);border-radius:50%;position:absolute;top:6px;}
+
+.page-wrap{padding:0 16px 90px;max-width:520px;margin:0 auto;}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 0;max-width:520px;margin:0 auto;}
+.topbar-title{font-size:18px;font-weight:800;background:linear-gradient(135deg,var(--gold2),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.topbar-sub{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px;}
+.avatar-btn{width:36px;height:36px;border-radius:50%;border:2px solid var(--gold3);overflow:hidden;cursor:pointer;background:var(--surface2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.avatar-btn img{width:100%;height:100%;object-fit:cover;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:14px;position:relative;overflow:hidden;}
+.card-shine{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(212,160,23,.35),transparent);}
+.card-title{display:flex;align-items:center;gap:9px;font-size:11px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:14px;}
+
+/* ── STATS ROW ── */
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;}
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;}
+.stat-num{font-size:22px;font-weight:900;color:var(--gold2);font-family:'JetBrains Mono',monospace;}
+.stat-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-top:3px;}
+
+/* ── INPUTS ── */
+.input-group{margin-bottom:12px;}
+.input-label{font-size:10px;color:var(--muted2);font-family:'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:block;}
+.input-wrap{position:relative;display:flex;align-items:center;}
+.input-wrap svg{position:absolute;left:12px;color:var(--gold3);pointer-events:none;flex-shrink:0;}
+input[type=text],input[type=password],input[type=email],select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 12px 12px 40px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;transition:border-color .2s;-webkit-appearance:none;}
+input:focus,select:focus{border-color:var(--gold3);}
+input::placeholder{color:var(--muted);}
+select{background-image:none;}
+.toggle-pw{position:absolute;right:10px;background:none;border:none;cursor:pointer;color:var(--muted);padding:6px;display:flex;align-items:center;}
+
+/* ── BUTTONS ── */
+.btn-gold{width:100%;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#000;border:none;border-radius:12px;padding:15px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;letter-spacing:.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;margin-top:6px;}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(212,160,23,.25);}
+.btn-gold:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;}
+.btn-ghost{width:100%;background:transparent;border:1px solid var(--border2);border-radius:12px;padding:13px;font-family:'Syne',sans-serif;font-size:14px;font-weight:600;color:var(--muted2);cursor:pointer;transition:all .2s;margin-top:8px;}
+.btn-ghost:hover{border-color:var(--gold3);color:var(--gold);}
+.btn-sm{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted2);cursor:pointer;transition:all .2s;white-space:nowrap;}
+.btn-sm:hover{border-color:var(--gold3);color:var(--gold);}
+.btn-sm.danger{color:var(--error);border-color:rgba(192,57,43,.3);}
+.btn-sm.danger:hover{background:rgba(192,57,43,.1);}
+
+/* ── SPINNER ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:18px;height:18px;border:2px solid rgba(0,0,0,.25);border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+.loading .spinner{display:block;}
+.loading .btn-text{display:none;}
+
+/* ── DROP ZONE ── */
+.drop-zone{border:2px dashed var(--border);border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer;transition:all .25s;background:var(--surface2);position:relative;}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--gold);background:rgba(212,160,23,.04);}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.drop-icon{width:46px;height:46px;margin:0 auto 10px;background:rgba(212,160,23,.1);border-radius:12px;display:flex;align-items:center;justify-content:center;}
+.drop-zone h3{font-size:14px;font-weight:700;margin-bottom:4px;}
+.drop-zone p{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+/* ── FILE SELECTED ── */
+.file-pill{display:none;align-items:center;gap:10px;background:rgba(212,160,23,.07);border:1px solid rgba(212,160,23,.2);border-radius:10px;padding:11px;margin-top:12px;}
+.file-pill.show{display:flex;}
+.file-pill-name{flex:1;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--gold2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.file-pill-size{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+
+/* ── STEPS ── */
+.step-list{list-style:none;}
+.step-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);transition:color .3s;}
+.step-item:last-child{border:none;}
+.step-item.active{color:var(--gold);}
+.step-item.done{color:var(--success);}
+.step-item.err{color:var(--error);}
+.step-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .3s;}
+.step-item.active .step-dot{border-color:var(--gold);background:rgba(212,160,23,.12);}
+.step-item.done .step-dot{border-color:var(--success);background:rgba(39,174,96,.12);}
+.step-item.err .step-dot{border-color:var(--error);background:rgba(192,57,43,.12);}
+
+/* ── URL RESULT BOX ── */
+.url-result-box{background:var(--bg2);border:1px solid rgba(212,160,23,.35);border-radius:14px;padding:18px;margin:14px 0;}
+.url-result-label{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.url-result-text{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--gold2);word-break:break-all;line-height:1.6;-webkit-user-select:all;user-select:all;cursor:text;}
+.url-actions{display:flex;gap:8px;margin-top:12px;}
+.url-actions button,.url-actions a{flex:1;padding:10px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s;text-decoration:none;}
+.url-copy-btn{background:rgba(212,160,23,.12);border:1px solid rgba(212,160,23,.25);color:var(--gold);}
+.url-copy-btn:hover,.url-copy-btn.copied{background:rgba(212,160,23,.2);color:var(--gold2);}
+.url-open-btn{background:var(--surface2);border:1px solid var(--border2);color:var(--text);}
+.url-open-btn:hover{border-color:var(--gold3);color:var(--gold);}
+
+/* ── DEPLOY HISTORY LIST ── */
+.deploy-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;position:relative;}
+.deploy-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.deploy-item-name{font-size:14px;font-weight:700;color:var(--text);}
+.deploy-item-date{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+.deploy-item-url{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--gold);margin:6px 0 10px;word-break:break-all;-webkit-user-select:all;user-select:all;}
+.deploy-item-actions{display:flex;gap:8px;}
+
+/* ── ADMIN USER ROW ── */
+.user-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.user-row:last-child{border:none;}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:var(--surface2);border:1px solid var(--border2);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.user-avatar img{width:100%;height:100%;object-fit:cover;}
+.user-info{flex:1;min-width:0;}
+.user-name{font-size:13px;font-weight:700;}
+.user-meta{font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+.user-deploys{font-size:11px;color:var(--gold);font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+
+/* ── SETTINGS ROW ── */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+.setting-row:last-child{border:none;}
+.setting-left{display:flex;align-items:center;gap:12px;}
+.setting-icon{width:36px;height:36px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.setting-title{font-size:13px;font-weight:600;}
+.setting-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:5px;background:rgba(212,160,23,.08);border:1px solid rgba(212,160,23,.2);border-radius:20px;padding:3px 10px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--gold);letter-spacing:.8px;}
+.badge.green{background:rgba(39,174,96,.08);border-color:rgba(39,174,96,.2);color:var(--success);}
+.badge.red{background:rgba(192,57,43,.08);border-color:rgba(192,57,43,.2);color:var(--error);}
+
+/* ── NOTE / ALERT ── */
+.note{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;line-height:1.7;background:rgba(212,160,23,.04);border-left:2px solid var(--gold3);padding:10px 12px;border-radius:0 8px 8px 0;margin-top:12px;}
+.alert{font-size:12px;font-family:'JetBrains Mono',monospace;border-radius:10px;padding:12px;margin-top:10px;line-height:1.6;display:none;}
+.alert.show{display:block;}
+.alert.error{background:rgba(192,57,43,.08);border:1px solid rgba(192,57,43,.2);color:var(--error);}
+.alert.success{background:rgba(39,174,96,.08);border:1px solid rgba(39,174,96,.2);color:var(--success);}
+
+/* ── PILL TABS ── */
+.pill-tabs{display:flex;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:16px;}
+.pill-tab{flex:1;padding:8px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.5px;cursor:pointer;border-radius:7px;transition:all .2s;color:var(--muted);}
+.pill-tab.active{background:var(--surface);color:var(--gold);box-shadow:0 1px 4px rgba(0,0,0,.4);}
+
+/* ── LIVE STATUS ── */
+.live-check{display:none;align-items:center;gap:8px;background:rgba(212,160,23,.06);border:1px solid rgba(212,160,23,.15);border-radius:10px;padding:11px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--gold);margin-top:10px;}
+.live-check.show{display:flex;}
+
+/* ── WELCOME / ONBOARD ── */
+.onboard-hero{text-align:center;padding:40px 20px 28px;}
+.onboard-logo{width:72px;height:72px;margin:0 auto 18px;}
+.onboard-title{font-size:28px;font-weight:900;line-height:1.1;background:linear-gradient(135deg,var(--gold2),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px;}
+.onboard-sub{font-size:13px;color:var(--muted2);line-height:1.6;}
+.free-banner{background:linear-gradient(135deg,rgba(212,160,23,.12),rgba(212,160,23,.04));border:1px solid rgba(212,160,23,.25);border-radius:12px;padding:14px;text-align:center;margin:14px 0;}
+.free-banner-title{font-size:16px;font-weight:800;color:var(--gold2);margin-bottom:4px;}
+.free-banner-sub{font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+
+/* ── PROFILE AVATAR PICKER ── */
+.avatar-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0;}
+.av-opt{width:100%;aspect-ratio:1;border-radius:50%;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--surface2);transition:all .2s;}
+.av-opt.selected{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,160,23,.2);}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:40px 20px;}
+.empty-state svg{opacity:.2;margin:0 auto 12px;display:block;}
+.empty-state p{color:var(--muted);font-size:13px;}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:16px 0;}
+
+/* ── FOOTER ── */
+.app-footer{text-align:center;padding:8px;font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--muted);letter-spacing:.8px;}
+.app-footer span{color:var(--gold3);}
+
+/* ── MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:flex-end;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;max-height:80vh;overflow-y:auto;}
+.modal-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 20px;}
+.modal-title{font-size:17px;font-weight:800;margin-bottom:16px;}
+.modal-close{float:right;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:5px 10px;font-size:11px;color:var(--muted);cursor:pointer;}
+
+/* ── COUNTRY SELECT ── */
+.country-select-wrap svg{top:50%;transform:translateY(-50%);}
+select.country{padding-left:40px;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fadein{animation:fadeIn .3s ease forwards;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.pulsing{animation:pulse 1.5s ease infinite;}
+
+.section-head{font-size:11px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:1.5px;margin:18px 0 10px;font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+     SCREEN: WELCOME / LOGIN / REGISTER
+══════════════════════════════════ -->
+<div class="screen active" id="screen-auth">
+  <div style="max-width:520px;margin:0 auto;padding:0 16px 40px;">
+    <div class="onboard-hero">
+      <svg class="onboard-logo" viewBox="0 0 72 72" fill="none">
+        <circle cx="36" cy="36" r="34" stroke="#D4A017" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <circle cx="36" cy="36" r="25" fill="rgba(212,160,23,0.07)"/>
+        <path d="M36 16L43 29L58 31L47 42L50 57L36 50L22 57L25 42L14 31L29 29Z" fill="#D4A017" opacity=".9"/>
+        <circle cx="36" cy="36" r="6" fill="#070707"/>
+        <circle cx="36" cy="36" r="3.5" fill="#F0C040"/>
+      </svg>
+      <div class="onboard-title">WOD Deployer</div>
+      <p class="onboard-sub">Deploy your HTML apps to GitHub Pages<br>instantly — for free.</p>
+    </div>
+
+    <div class="free-banner">
+      <div class="free-banner-title">🚀 100% FREE — Always</div>
+      <div class="free-banner-sub">No subscription · No payment · No tricks<br>Made with ❤ by World of Discoveries · CEO Henry</div>
+    </div>
+
+    <!-- Pill tabs -->
+    <div class="pill-tabs" id="authTabs">
+      <div class="pill-tab active" onclick="switchAuth('login')">Sign In</div>
+      <div class="pill-tab" onclick="switchAuth('register')">Create Account</div>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginForm">
+      <div class="card">
+        <div class="card-shine"></div>
+        <div class="input-group">
+          <label class="input-label">Username</label>
+          <div class="input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="loginUser" placeholder="Your username"/>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <div class="input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="loginPass" placeholder="Password"/>
+            <button class="toggle-pw" onclick="toggleField('loginPass',this)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="alert error" id="loginErr"></div>
+        <button class="btn-gold" onclick="doLogin()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Sign In
+        </button>
+      </div>
+      <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:8px;font-family:'JetBrains Mono',monospace;">
+        Admin? <span style="color:var(--gold);cursor:pointer;" onclick="showAdminLogin()">Admin Login →</span>
+      </div>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerForm" style="display:none;">
+      <div class="card">
+        <div class="card-shine"></div>
+        <div class="input-group">
+          <label class="input-label">Username</label>
+          <div class="input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="regUser" placeholder="Choose a username"/>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <div class="input-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="regPass" placeholder="Create password"/>
+            <button class="toggle-pw" onclick="toggleField('regPass',this)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Country</label>
+          <div class="input-wrap country-select-wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute;left:12px;z-index:1;pointer-events:none;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <select id="regCountry" class="country" style="padding-left:40px;">
+              <option value="">Select country...</option>
+              <option>Afghanistan</option><option>Albania</option><option>Algeria</option><option>Angola</option><option>Argentina</option><option>Australia</option><option>Austria</option><option>Bangladesh</option><option>Belgium</option><option>Bolivia</option><option>Brazil</option><option>Cambodia</option><option>Cameroon</option><option>Canada</option><option>Chile</option><option>China</option><option>Colombia</option><option>Congo</option><option>Croatia</option><option>Cuba</option><option>Czech Republic</option><option>Denmark</option><option>Ecuador</option><option>Egypt</option><option>Ethiopia</option><option>Finland</option><option>France</option><option>Germany</option><option>Ghana</option><option>Greece</option><option>Guatemala</option><option>Haiti</option><option>Honduras</option><option>Hungary</option><option>India</option><option>Indonesia</option><option>Iran</option><option>Iraq</option><option>Ireland</option><option>Israel</option><option>Italy</option><option>Jamaica</option><option>Japan</option><option>Jordan</option><option>Kazakhstan</option><option>Kenya</option><option>Kuwait</option><option>Lebanon</option><option>Libya</option><option>Malaysia</option><option>Mexico</option><option>Morocco</option><option>Mozambique</option><option>Myanmar</option><option>Nepal</option><option>Netherlands</option><option>New Zealand</option><option>Nicaragua</option><option>Niger</option><option>Nigeria</option><option>North Korea</option><option>Norway</option><option>Oman</option><option>Pakistan</option><option>Panama</option><option>Paraguay</option><option>Peru</option><option>Philippines</option><option>Poland</option><option>Portugal</option><option>Qatar</option><option>Romania</option><option>Russia</option><option>Saudi Arabia</option><option>Senegal</option><option>Serbia</option><option>Sierra Leone</option><option>Singapore</option><option>Somalia</option><option>South Africa</option><option>South Korea</option><option>Spain</option><option>Sri Lanka</option><option>Sudan</option><option>Sweden</option><option>Switzerland</option><option>Syria</option><option>Taiwan</option><option>Tanzania</option><option>Thailand</option><option>Tunisia</option><option>Turkey</option><option>Uganda</option><option>Ukraine</option><option>United Arab Emirates</option><option>United Kingdom</option><option>United States</option><option>Uruguay</option><option>Venezuela</option><option>Vietnam</option><option>Yemen</option><option>Zambia</option><option>Zimbabwe</option>
+            </select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Profile Picture</label>
+          <div class="avatar-grid" id="avatarGrid">
+            <div class="av-opt selected" data-av="😎" onclick="selectAv(this)">😎</div>
+            <div class="av-opt" data-av="🚀" onclick="selectAv(this)">🚀</div>
+            <div class="av-opt" data-av="💻" onclick="selectAv(this)">💻</div>
+            <div class="av-opt" data-av="🌍" onclick="selectAv(this)">🌍</div>
+            <div class="av-opt" data-av="⚡" onclick="selectAv(this)">⚡</div>
+            <div class="av-opt" data-av="🎯" onclick="selectAv(this)">🎯</div>
+            <div class="av-opt" data-av="🔥" onclick="selectAv(this)">🔥</div>
+            <div class="av-opt" data-av="🏆" onclick="selectAv(this)">🏆</div>
+            <div class="av-opt" data-av="👑" onclick="selectAv(this)">👑</div>
+            <div class="av-opt" data-av="🌟" onclick="selectAv(this)">🌟</div>
+          </div>
+        </div>
+        <div class="alert error" id="regErr"></div>
+        <button class="btn-gold" onclick="doRegister()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          Create Account
+        </button>
+      </div>
+    </div>
+
+    <div class="app-footer" style="margin-top:20px;"><span>WORLD OF DISCOVERIES</span> · FREE FOREVER · v2.0</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN: DEPLOY
+══════════════════════════════════ -->
+<div class="screen" id="screen-deploy">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Deploy</div>
+      <div class="topbar-sub">PUSH TO GITHUB PAGES</div>
+    </div>
+    <div class="avatar-btn" id="deployAvatarBtn" onclick="goScreen('screen-profile')"></div>
+  </div>
+  <div class="page-wrap" style="padding-top:14px;">
+
+    <!-- GitHub Settings -->
+    <div class="card" id="ghSettingsCard">
+      <div class="card-shine"></div>
+      <div class="card-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        GitHub Settings
+        <span class="badge green" id="ghSavedBadge" style="display:none;">SAVED</span>
+      </div>
+      <div class="input-group">
+        <label class="input-label">GitHub Username</label>
+        <div class="input-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input type="text" id="ghUsername" placeholder="your-github-username"/>
+        </div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Personal Access Token</label>
+        <div class="input-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxx"/>
+          <button class="toggle-pw" onclick="toggleField('ghToken',this)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="note">Classic token · <strong>repo</strong> scope · GitHub → Settings → Developer Settings → PAT</div>
+    </div>
+
+    <!-- Upload -->
+    <div class="card">
+      <div class="card-shine"></div>
+      <div class="card-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Your HTML File
+      </div>
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".html,.htm" onchange="handleFile(this)"/>
+        <div class="drop-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#D4A017" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </div>
+        <h3>Select index.html</h3>
+        <p>Tap to browse · Any HTML file</p>
+      </div>
+      <div class="file-pill" id="filePill">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D4A017" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span class="file-pill-name" id="fileName">—</span>
+        <span class="file-pill-size" id="fileSize">—</span>
+      </div>
+      <div class="input-group" style="margin-top:14px;">
+        <label class="input-label">App / Repo Name</label>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <div class="input-wrap" style="flex:1;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <input type="text" id="repoName" placeholder="my-app-name"/>
+          </div>
+          <button class="btn-sm" onclick="autoName()" style="padding:12px 14px;">AUTO</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deploy Button -->
+    <button class="btn-gold" id="deployBtn" onclick="doDeploy()">
+      <div class="spinner"></div>
+      <span class="btn-text" style="display:flex;align-items:center;gap:8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        DEPLOY TO GITHUB PAGES
+      </span>
+    </button>
+
+    <!-- Progress -->
+    <div class="card" id="progressCard" style="display:none;margin-top:14px;">
+      <div class="card-shine"></div>
+      <div class="card-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pulsing"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Deploying...
+      </div>
+      <ul class="step-list">
+        <li class="step-item" id="s1"><div class="step-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Validating credentials</li>
+        <li class="step-item" id="s2"><div class="step-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Creating repository</li>
+        <li class="step-item" id="s3"><div class="step-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Uploading index.html</li>
+        <li class="step-item" id="s4"><div class="step-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Enabling GitHub Pages</li>
+        <li class="step-item" id="s5"><div class="step-dot"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>Generating live URL</li>
+      </ul>
+    </div>
+
+    <!-- Result: URL Box -->
+    <div id="deployResult" style="display:none;margin-top:4px;">
+      <div class="url-result-box" id="urlResultBox">
+        <div class="url-result-label">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:inline;vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          Your Live URL — Long-press to select
+        </div>
+        <div class="url-result-text" id="liveUrlText">—</div>
+        <div class="url-actions">
+          <button class="url-copy-btn" id="urlCopyBtn" onclick="copyLiveUrl()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+          <a class="url-open-btn" id="urlOpenBtn" href="#" target="_blank">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Open Site
+          </a>
+        </div>
+      </div>
+      <div class="live-check" id="liveCheck"></div>
+      <div class="alert error" id="deployErr"></div>
+      <button class="btn-ghost" onclick="resetDeploy()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px;"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.7"/></svg>
+        Deploy Another App
+      </button>
+    </div>
+
+    <div class="app-footer" style="margin-top:16px;"><span>WOD DEPLOYER</span> · 100% FREE · BY HENRY CEO</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN: DASHBOARD (MY DEPLOYMENTS)
+══════════════════════════════════ -->
+<div class="screen" id="screen-dashboard">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">My Deployments</div>
+      <div class="topbar-sub" id="dashSub">ALL YOUR LIVE APPS</div>
+    </div>
+    <div class="avatar-btn" id="dashAvatarBtn" onclick="goScreen('screen-profile')"></div>
+  </div>
+  <div class="page-wrap" style="padding-top:14px;">
+    <div class="stats-row" id="userStats">
+      <div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-lbl">Total</div></div>
+      <div class="stat-box"><div class="stat-num" id="statThis">0</div><div class="stat-lbl">This Month</div></div>
+      <div class="stat-box"><div class="stat-num" id="statSize">0</div><div class="stat-lbl">KB Deployed</div></div>
+    </div>
+    <div id="deployList"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN: ADMIN DASHBOARD
+══════════════════════════════════ -->
+<div class="screen" id="screen-admin">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" style="color:var(--gold2);">Admin Panel</div>
+      <div class="topbar-sub">WORLD OF DISCOVERIES · CEO</div>
+    </div>
+    <button onclick="adminLogout()" style="background:rgba(192,57,43,.1);border:1px solid rgba(192,57,43,.25);border-radius:8px;padding:6px 12px;font-size:11px;color:var(--error);font-family:'JetBrains Mono',monospace;cursor:pointer;">EXIT</button>
+  </div>
+  <div class="page-wrap" style="padding-top:14px;">
+    <!-- Admin stats -->
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-num" id="adTotal">0</div><div class="stat-lbl">Users</div></div>
+      <div class="stat-box"><div class="stat-num" id="adDeploys">0</div><div class="stat-lbl">Deploys</div></div>
+      <div class="stat-box"><div class="stat-num" id="adCountries">0</div><div class="stat-lbl">Countries</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-shine"></div>
+      <div class="card-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Registered Users
+      </div>
+      <div id="adminUserList">
+        <div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><p>No users yet</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-shine"></div>
+      <div class="card-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        Users by Country
+      </div>
+      <div id="adminCountryList"><p style="color:var(--muted);font-size:12px;">No data yet</p></div>
+    </div>
+
+    <button class="btn-ghost" onclick="adminLogout()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:6px;"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Exit Admin Panel
+    </button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN: SETTINGS
+══════════════════════════════════ -->
+<div class="screen" id="screen-settings">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">Settings</div>
+      <div class="topbar-sub">APP PREFERENCES</div>
+    </div>
+  </div>
+  <div class="page-wrap" style="padding-top:14px;">
+
+    <div class="section-head">Account</div>
+    <div class="card">
+      <div class="card-shine"></div>
+      <div class="setting-row" onclick="goScreen('screen-profile')">
+        <div class="setting-left">
+          <div class="setting-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A017" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          <div><div class="setting-title">My Profile</div><div class="setting-sub">Edit your account info</div></div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="setting-row" onclick="doLogout()">
+        <div class="setting-left">
+          <div class="setting-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></div>
+          <div><div class="setting-title" style="color:var(--error);">Sign Out</div><div class="setting-sub">Log out of your account</div></div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+
+    <div class="section-head">Support</div>
+    <div class="card">
+      <div class="card-shine"></div>
+      <div class="setting-row" onclick="openAbout()">
+        <div class="setting-left">
+          <div class="setting-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A017" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <div><div class="setting-title">About WOD Deployer</div><div class="setting-sub">Version 2.0 · 100% free</div></div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="setting-row" onclick="rateApp()">
+        <div class="setting-left">
+          <div class="setting-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A017" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div><div class="setting-title">Rate This App</div><div class="setting-sub">Share your feedback</div></div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="setting-row" onclick="reportBug()">
+        <div class="setting-left">
+          <div class="setting-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <div><div class="setting-title">Report a Bug</div><div class="setting-sub">henryhussein4@gmail.com</div></div>
+        </div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+
+    <div class="section-head">About</div>
+    <div class="free-banner">
+      <div class="free-banner-title">100% FREE — Always</div>
+      <div class="free-banner-sub">WOD Deployer is a World of Discoveries product.<br>Built by Henry (CEO). No ads. No subscriptions. No paywalls.<br>Deploy unlimited apps forever for free.</div>
+    </div>
+
+    <div class="app-footer" style="margin-top:8px;"><span>WORLD OF DISCOVERIES</span> · HENRY CEO · v2.0</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN: PROFILE
+══════════════════════════════════ -->
+<div class="screen" id="screen-profile">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">My Profile</div>
+      <div class="topbar-sub">ACCOUNT INFO</div>
+    </div>
+    <button onclick="goBack()" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:11px;color:var(--muted2);font-family:'JetBrains Mono',monospace;cursor:pointer;">BACK</button>
+  </div>
+  <div class="page-wrap" style="padding-top:14px;">
+    <div class="card" style="text-align:center;padding:24px;">
+      <div class="card-shine"></div>
+      <div style="font-size:56px;margin-bottom:10px;" id="profileAvBig">😎</div>
+      <div style="font-size:20px;font-weight:800;" id="profileName">—</div>
+      <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:4px;" id="profileCountry">—</div>
+      <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;" id="profileBadges"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-shine"></div>
+      <div class="card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Edit Profile</div>
+      <div class="input-group">
+        <label class="input-label">Change Avatar</label>
+        <div class="avatar-grid" id="editAvatarGrid">
+          <div class="av-opt selected" data-av="😎" onclick="selectEditAv(this)">😎</div>
+          <div class="av-opt" data-av="🚀" onclick="selectEditAv(this)">🚀</div>
+          <div class="av-opt" data-av="💻" onclick="selectEditAv(this)">💻</div>
+          <div class="av-opt" data-av="🌍" onclick="selectEditAv(this)">🌍</div>
+          <div class="av-opt" data-av="⚡" onclick="selectEditAv(this)">⚡</div>
+          <div class="av-opt" data-av="🎯" onclick="selectEditAv(this)">🎯</div>
+          <div class="av-opt" data-av="🔥" onclick="selectEditAv(this)">🔥</div>
+          <div class="av-opt" data-av="🏆" onclick="selectEditAv(this)">🏆</div>
+          <div class="av-opt" data-av="👑" onclick="selectEditAv(this)">👑</div>
+          <div class="av-opt" data-av="🌟" onclick="selectEditAv(this)">🌟</div>
+        </div>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Change Password</label>
+        <div class="input-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input type="password" id="newPass" placeholder="New password (leave blank to keep)"/>
+        </div>
+      </div>
+      <button class="btn-gold" onclick="saveProfile()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save Changes
+      </button>
+      <div class="alert success" id="profileSaved" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-shine"></div>
+      <div class="card-title" style="color:var(--error);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        Danger Zone
+      </div>
+      <button class="btn-sm danger" style="width:100%;padding:12px;font-size:12px;" onclick="deleteAccount()">Delete My Account &amp; All Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     BOTTOM NAVBAR
+══════════════════════════════════ -->
+<nav class="navbar" id="mainNav" style="display:none;">
+  <button class="nav-item" id="nav-deploy" onclick="navGo('deploy')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    <span>Deploy</span>
+  </button>
+  <button class="nav-item" id="nav-dashboard" onclick="navGo('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Apps</span>
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="navGo('settings')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<!-- ══════════════════════════════════
+     MODALS
+══════════════════════════════════ -->
+<!-- About Modal -->
+<div class="modal-overlay" id="aboutModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('aboutModal')">CLOSE</button>
+    <div class="modal-title">About WOD Deployer</div>
+    <div style="text-align:center;margin:16px 0;">
+      <svg width="60" height="60" viewBox="0 0 72 72" fill="none" style="margin:0 auto 12px;display:block;">
+        <circle cx="36" cy="36" r="34" stroke="#D4A017" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <circle cx="36" cy="36" r="25" fill="rgba(212,160,23,0.07)"/>
+        <path d="M36 16L43 29L58 31L47 42L50 57L36 50L22 57L25 42L14 31L29 29Z" fill="#D4A017" opacity=".9"/>
+        <circle cx="36" cy="36" r="6" fill="#070707"/>
+        <circle cx="36" cy="36" r="3.5" fill="#F0C040"/>
+      </svg>
+      <div style="font-size:22px;font-weight:900;color:var(--gold2);margin-bottom:4px;">WOD Deployer</div>
+      <div style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;">Version 2.0</div>
+    </div>
+    <div style="font-size:13px;color:var(--muted2);line-height:1.8;">
+      WOD Deployer is a <strong style="color:var(--text);">100% free</strong> app deployment tool built by <strong style="color:var(--gold);">Henry</strong>, CEO of <strong style="color:var(--gold);">World of Discoveries</strong>.<br><br>
+      Drop any HTML file and get a live GitHub Pages URL instantly — no computer needed, no subscriptions, no ads, no tricks.<br><br>
+      <strong style="color:var(--text);">Built for creators. Owned by no one but you.</strong>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;text-align:center;">WORLD OF DISCOVERIES · HENRY CEO · FREE FOREVER</div>
+  </div>
+</div>
+
+<!-- Rate Modal -->
+<div class="modal-overlay" id="rateModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('rateModal')">CLOSE</button>
+    <div class="modal-title">Rate WOD Deployer</div>
+    <div style="display:flex;justify-content:center;gap:10px;margin:20px 0;" id="starRow">
+      <span style="font-size:36px;cursor:pointer;" onclick="setRating(1)">⭐</span>
+      <span style="font-size:36px;cursor:pointer;" onclick="setRating(2)">⭐</span>
+      <span style="font-size:36px;cursor:pointer;" onclick="setRating(3)">⭐</span>
+      <span style="font-size:36px;cursor:pointer;" onclick="setRating(4)">⭐</span>
+      <span style="font-size:36px;cursor:pointer;" onclick="setRating(5)">⭐</span>
+    </div>
+    <div id="ratingMsg" style="text-align:center;font-size:13px;color:var(--muted);min-height:20px;"></div>
+    <button class="btn-gold" style="margin-top:16px;" onclick="submitRating()">Submit Rating</button>
+  </div>
+</div>
+
+<!-- Admin Login Modal -->
+<div class="modal-overlay" id="adminLoginModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <button class="modal-close" onclick="closeModal('adminLoginModal')">CLOSE</button>
+    <div class="modal-title">Admin Access</div>
+    <div class="input-group">
+      <label class="input-label">Admin Password</label>
+      <div class="input-wrap">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <input type="password" id="adminPass" placeholder="Enter admin password"/>
+        <button class="toggle-pw" onclick="toggleField('adminPass',this)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="alert error" id="adminLoginErr"></div>
+    <button class="btn-gold" onclick="doAdminLogin()">Enter Admin Panel</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STORAGE HELPERS
+// ═══════════════════════════════════════
+const S = {
+  get: k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } },
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+  del: k => localStorage.removeItem(k)
+};
+
+// ═══════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════
+let currentUser = null;
+let selectedFile = null;
+let liveUrl = '';
+let selectedAv = '😎';
+let editSelectedAv = '😎';
+let currentRating = 0;
+let prevScreen = 'screen-deploy';
+const ADMIN_PASS = 'WODhenry2024!';
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+window.onload = () => {
+  const saved = S.get('wod_session');
+  if(saved) {
+    currentUser = saved;
+    enterApp();
+  } else {
+    goScreen('screen-auth');
+  }
+
+  // Drag-drop
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if(f) processFile(f);
+  });
+};
+
+// ═══════════════════════════════════════
+// SCREEN MANAGEMENT
+// ═══════════════════════════════════════
+function goScreen(id) {
+  prevScreen = document.querySelector('.screen.active')?.id || 'screen-deploy';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goBack() { goScreen(prevScreen); }
+
+function navGo(tab) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-'+tab).classList.add('active');
+  goScreen('screen-'+tab);
+  if(tab === 'dashboard') renderDashboard();
+}
+
+// ═══════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════
+function switchAuth(tab) {
+  document.querySelectorAll('#authTabs .pill-tab').forEach((t,i) => t.classList.toggle('active', (i===0 && tab==='login')||(i===1 && tab==='register')));
+  document.getElementById('loginForm').style.display = tab==='login' ? 'block':'none';
+  document.getElementById('registerForm').style.display = tab==='register' ? 'block':'none';
+}
+
+function getUsers() { return S.get('wod_users') || {}; }
+function saveUsers(u) { S.set('wod_users', u); }
+
+function doRegister() {
+  const u = document.getElementById('regUser').value.trim().toLowerCase();
+  const p = document.getElementById('regPass').value;
+  const c = document.getElementById('regCountry').value;
+  const err = document.getElementById('regErr');
+  err.className='alert error';
+
+  if(!u || u.length < 3) return showAlert(err,'Username must be 3+ characters');
+  if(!p || p.length < 4) return showAlert(err,'Password must be 4+ characters');
+  if(!c) return showAlert(err,'Please select your country');
+
+  const users = getUsers();
+  if(users[u]) return showAlert(err,'Username already taken');
+
+  users[u] = { username:u, password:p, country:c, avatar:selectedAv, joined:Date.now(), deploys:[] };
+  saveUsers(users);
+
+  currentUser = users[u];
+  S.set('wod_session', currentUser);
+  enterApp();
+}
+
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim().toLowerCase();
+  const p = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginErr');
+  err.className='alert error';
+
+  if(!u || !p) return showAlert(err,'Please fill in all fields');
+  const users = getUsers();
+  if(!users[u] || users[u].password !== p) return showAlert(err,'Invalid username or password');
+
+  currentUser = users[u];
+  S.set('wod_session', currentUser);
+  enterApp();
+}
+
+function enterApp() {
+  document.getElementById('mainNav').style.display = 'flex';
+  goScreen('screen-deploy');
+  navGo('deploy');
+  loadGhSettings();
+  updateAvatars();
+}
+
+function doLogout() {
+  if(!confirm('Sign out?')) return;
+  S.del('wod_session');
+  currentUser = null;
+  document.getElementById('mainNav').style.display = 'none';
+  goScreen('screen-auth');
+}
+
+function updateAvatars() {
+  if(!currentUser) return;
+  const av = currentUser.avatar || '😎';
+  ['deployAvatarBtn','dashAvatarBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.textContent = av;
+  });
+  document.getElementById('profileAvBig').textContent = av;
+  document.getElementById('profileName').textContent = currentUser.username;
+  document.getElementById('profileCountry').textContent = currentUser.country || '';
+
+  const badges = document.getElementById('profileBadges');
+  const deploys = currentUser.deploys ? currentUser.deploys.length : 0;
+  badges.innerHTML = `<span class="badge green">${deploys} Deploy${deploys!==1?'s':''}</span><span class="badge">${currentUser.country||'—'}</span>`;
+
+  // Sync edit avatar grid
+  document.querySelectorAll('#editAvatarGrid .av-opt').forEach(o => {
+    o.classList.toggle('selected', o.dataset.av === av);
+  });
+  editSelectedAv = av;
+}
+
+// ═══════════════════════════════════════
+// AVATAR SELECTION
+// ═══════════════════════════════════════
+function selectAv(el) {
+  document.querySelectorAll('#avatarGrid .av-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedAv = el.dataset.av;
+}
+function selectEditAv(el) {
+  document.querySelectorAll('#editAvatarGrid .av-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  editSelectedAv = el.dataset.av;
+}
+
+// ═══════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════
+function saveProfile() {
+  const newP = document.getElementById('newPass').value;
+  const users = getUsers();
+  if(!users[currentUser.username]) return;
+
+  users[currentUser.username].avatar = editSelectedAv;
+  if(newP && newP.length >= 4) users[currentUser.username].password = newP;
+
+  saveUsers(users);
+  currentUser = users[currentUser.username];
+  S.set('wod_session', currentUser);
+  updateAvatars();
+
+  const msg = document.getElementById('profileSaved');
+  msg.textContent = '✓ Profile saved!';
+  showAlert(msg, '✓ Profile saved!', 'success');
+}
+
+function deleteAccount() {
+  if(!confirm('Delete your account and ALL data? This cannot be undone.')) return;
+  const users = getUsers();
+  delete users[currentUser.username];
+  saveUsers(users);
+  S.del('wod_session');
+  currentUser = null;
+  document.getElementById('mainNav').style.display = 'none';
+  goScreen('screen-auth');
+}
+
+// ═══════════════════════════════════════
+// GITHUB SETTINGS
+// ═══════════════════════════════════════
+function loadGhSettings() {
+  if(!currentUser) return;
+  const key = 'wod_gh_'+currentUser.username;
+  const gh = S.get(key);
+  if(gh) {
+    document.getElementById('ghUsername').value = gh.username || '';
+    document.getElementById('ghToken').value = gh.token || '';
+  }
+  document.getElementById('ghUsername').addEventListener('input', saveGhSettings);
+  document.getElementById('ghToken').addEventListener('input', saveGhSettings);
+}
+function saveGhSettings() {
+  if(!currentUser) return;
+  const key = 'wod_gh_'+currentUser.username;
+  S.set(key, { username: document.getElementById('ghUsername').value.trim(), token: document.getElementById('ghToken').value.trim() });
+  const b = document.getElementById('ghSavedBadge');
+  b.style.display='inline-flex'; setTimeout(()=>b.style.display='none',2000);
+}
+
+// ═══════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════
+function handleFile(input) { if(input.files[0]) processFile(input.files[0]); }
+function processFile(file) {
+  selectedFile = file;
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = (file.size/1024).toFixed(1)+' KB';
+  document.getElementById('filePill').classList.add('show');
+  if(!document.getElementById('repoName').value) autoName();
+}
+function autoName() {
+  document.getElementById('repoName').value = 'wod-app-'+Date.now().toString(36);
+}
+
+// ═══════════════════════════════════════
+// DEPLOY
+// ═══════════════════════════════════════
+function setStep(n, state) {
+  const el = document.getElementById('s'+n);
+  el.classList.remove('active','done','err');
+  if(state) el.classList.add(state);
+}
+
+async function doDeploy() {
+  const ghUser = document.getElementById('ghUsername').value.trim();
+  const token = document.getElementById('ghToken').value.trim();
+  const repoName = document.getElementById('repoName').value.trim().replace(/[^a-zA-Z0-9_.-]/g,'-').toLowerCase();
+
+  if(!ghUser) return alert('Enter your GitHub username in settings above.');
+  if(!token) return alert('Enter your GitHub token in settings above.');
+  if(!selectedFile) return alert('Please select an index.html file.');
+  if(!repoName) return alert('Enter a repo/app name.');
+
+  const btn = document.getElementById('deployBtn');
+  btn.disabled=true; btn.classList.add('loading');
+  document.getElementById('progressCard').style.display='block';
+  document.getElementById('deployResult').style.display='none';
+  document.getElementById('deployErr').className='alert error';
+  for(let i=1;i<=5;i++) setStep(i,'');
+
+  const headers = {
+    'Authorization':'Bearer '+token,
+    'Accept':'application/vnd.github+json',
+    'Content-Type':'application/json',
+    'X-GitHub-Api-Version':'2022-11-28'
+  };
+
+  try {
+    // Step 1
+    setStep(1,'active');
+    const uRes = await fetch('https://api.github.com/user',{headers});
+    if(!uRes.ok){const e=await uRes.json().catch(()=>({}));throw new Error('Token invalid: '+(e.message||uRes.status));}
+    const uData = await uRes.json();
+    const realUser = uData.login;
+    setStep(1,'done');
+
+    // Step 2
+    setStep(2,'active');
+    let branch='main';
+    const chkRepo = await fetch('https://api.github.com/repos/'+realUser+'/'+repoName,{headers});
+    if(chkRepo.ok){
+      const rd=await chkRepo.json(); branch=rd.default_branch||'main';
+    } else {
+      const cRes = await fetch('https://api.github.com/user/repos',{method:'POST',headers,body:JSON.stringify({name:repoName,description:'Deployed via WOD Deployer — World of Discoveries by Henry',private:false,auto_init:true})});
+      if(!cRes.ok){const ce=await cRes.json().catch(()=>({}));throw new Error('Repo creation failed: '+(ce.message||JSON.stringify(ce.errors||'')));}
+      const cd=await cRes.json(); branch=cd.default_branch||'main';
+      await new Promise(r=>setTimeout(r,3500));
+    }
+    setStep(2,'done');
+
+    // Step 3
+    setStep(3,'active');
+    const b64 = await readFileBase64(selectedFile);
+    let sha=null;
+    const exRes=await fetch('https://api.github.com/repos/'+realUser+'/'+repoName+'/contents/index.html',{headers});
+    if(exRes.ok){const ed=await exRes.json();sha=ed.sha;}
+
+    const putBody={message:sha?'Update via WOD Deployer':'Add via WOD Deployer',content:b64,branch};
+    if(sha) putBody.sha=sha;
+    const putRes=await fetch('https://api.github.com/repos/'+realUser+'/'+repoName+'/contents/index.html',{method:'PUT',headers,body:JSON.stringify(putBody)});
+    if(!putRes.ok){const pe=await putRes.json().catch(()=>({}));throw new Error('Upload failed ('+putRes.status+'): '+(pe.message||'unknown'));}
+    setStep(3,'done');
+
+    // Step 4
+    setStep(4,'active');
+    const pgRes=await fetch('https://api.github.com/repos/'+realUser+'/'+repoName+'/pages',{method:'POST',headers,body:JSON.stringify({source:{branch,path:'/'}})});
+    if(!pgRes.ok && pgRes.status!==409 && pgRes.status!==422){console.warn('pages warn:',pgRes.status);}
+    setStep(4,'done');
+
+    // Step 5
+    setStep(5,'active');
+    await new Promise(r=>setTimeout(r,1500));
+    let pUrl='https://'+realUser+'.github.io/'+repoName+'/';
+    const piRes=await fetch('https://api.github.com/repos/'+realUser+'/'+repoName+'/pages',{headers});
+    if(piRes.ok){const pi=await piRes.json();if(pi.html_url)pUrl=pi.html_url;}
+    setStep(5,'done');
+
+    liveUrl=pUrl;
+
+    // Save to user deploys
+    saveDeploy(repoName, pUrl, selectedFile.size);
+
+    showDeployResult(pUrl);
+    startLiveCheck(pUrl);
+
+  } catch(e) {
+    for(let i=1;i<=5;i++){if(document.getElementById('s'+i).classList.contains('active'))setStep(i,'err');}
+    const err=document.getElementById('deployErr');
+    showAlert(err,'⚠ '+e.message,'error');
+    document.getElementById('deployResult').style.display='block';
+  }
+
+  btn.disabled=false; btn.classList.remove('loading');
+}
+
+function saveDeploy(name, url, size) {
+  if(!currentUser) return;
+  const users = getUsers();
+  const u = users[currentUser.username];
+  if(!u) return;
+  if(!u.deploys) u.deploys=[];
+  u.deploys.unshift({ id:Date.now(), name, url, size, date:Date.now() });
+  saveUsers(users);
+  currentUser=u;
+  S.set('wod_session',currentUser);
+}
+
+function showDeployResult(url) {
+  document.getElementById('liveUrlText').textContent=url;
+  document.getElementById('urlOpenBtn').href=url;
+  document.getElementById('deployResult').style.display='block';
+  document.getElementById('deployResult').scrollIntoView({behavior:'smooth'});
+}
+
+function startLiveCheck(url) {
+  const el=document.getElementById('liveCheck');
+  el.classList.add('show');
+  el.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite;flex-shrink:0;"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.18-5.4"/></svg> Checking if site is live...';
+  let tries=0;
+  const iv=setInterval(async()=>{
+    tries++;
+    try{
+      await fetch(url,{method:'HEAD',mode:'no-cors'});
+      if(tries>=3){clearInterval(iv);el.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#27AE60" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> <span style="color:#27AE60">Site is live! Open it now.</span>';}
+    }catch(e){if(tries>=12){clearInterval(iv);el.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> <span style="color:#888">Taking longer. Try the link manually.</span>';}}
+  },15000);
+}
+
+function copyLiveUrl() {
+  if(!liveUrl) return;
+  const ta=document.createElement('textarea');
+  ta.value=liveUrl;
+  ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select(); ta.setSelectionRange(0,99999);
+  let ok=false; try{ok=document.execCommand('copy');}catch(e){}
+  document.body.removeChild(ta);
+  if(!ok && navigator.clipboard) navigator.clipboard.writeText(liveUrl).catch(()=>{});
+  const btn=document.getElementById('urlCopyBtn');
+  btn.classList.add('copied');
+  btn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+  setTimeout(()=>{btn.classList.remove('copied');btn.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy';},2500);
+}
+
+function resetDeploy() {
+  selectedFile=null; liveUrl='';
+  document.getElementById('filePill').classList.remove('show');
+  document.getElementById('fileName').textContent='—';
+  document.getElementById('fileSize').textContent='—';
+  document.getElementById('repoName').value='';
+  document.getElementById('fileInput').value='';
+  document.getElementById('progressCard').style.display='none';
+  document.getElementById('deployResult').style.display='none';
+  document.getElementById('liveCheck').classList.remove('show');
+  for(let i=1;i<=5;i++) setStep(i,'');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function readFileBase64(file) {
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>{const b=new Uint8Array(r.result);let s='';b.forEach(x=>s+=String.fromCharCode(x));res(btoa(s));};
+    r.onerror=()=>rej(new Error('File read error'));
+    r.readAsArrayBuffer(file);
+  });
+}
+
+// ═══════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════
+function renderDashboard() {
+  if(!currentUser) return;
+  const deploys = currentUser.deploys || [];
+  const now = new Date();
+  const thisMonth = deploys.filter(d=>{ const dd=new Date(d.date); return dd.getMonth()===now.getMonth()&&dd.getFullYear()===now.getFullYear(); });
+  const totalKB = deploys.reduce((a,d)=>a+(d.size||0),0);
+
+  document.getElementById('statTotal').textContent=deploys.length;
+  document.getElementById('statThis').textContent=thisMonth.length;
+  document.getElementById('statSize').textContent=Math.round(totalKB/1024);
+  document.getElementById('dashSub').textContent=deploys.length+' APP'+(deploys.length!==1?'S':'')+' DEPLOYED';
+
+  const list=document.getElementById('deployList');
+  if(!deploys.length){
+    list.innerHTML='<div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="5 3 19 12 5 21 5 3"/></svg><p>No deployments yet.<br>Go deploy your first app!</p></div>';
+    return;
+  }
+  list.innerHTML=deploys.map((d,i)=>`
+    <div class="deploy-item fadein" style="animation-delay:${i*0.05}s">
+      <div class="deploy-item-top">
+        <div class="deploy-item-name">${escHtml(d.name)}</div>
+        <div class="deploy-item-date">${fmtDate(d.date)}</div>
+      </div>
+      <div class="deploy-item-url" onclick="copyDeployUrl('${escHtml(d.url)}')">${escHtml(d.url)}</div>
+      <div class="deploy-item-actions">
+        <button class="btn-sm" onclick="copyDeployUrl('${escHtml(d.url)}')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy URL
+        </button>
+        <a class="btn-sm" href="${escHtml(d.url)}" target="_blank">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Open
+        </a>
+        <button class="btn-sm danger" onclick="deleteDeploy(${d.id})">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          Delete
+        </button>
+      </div>
+    </div>`).join('');
+}
+
+function copyDeployUrl(url) {
+  const ta=document.createElement('textarea');
+  ta.value=url; ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0,99999);
+  try{document.execCommand('copy');}catch(e){}
+  document.body.removeChild(ta);
+  if(navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
+  alert('URL copied!');
+}
+
+function deleteDeploy(id) {
+  if(!confirm('Remove this deployment from your history?')) return;
+  const users=getUsers();
+  const u=users[currentUser.username];
+  if(!u) return;
+  u.deploys=(u.deploys||[]).filter(d=>d.id!==id);
+  saveUsers(users);
+  currentUser=u; S.set('wod_session',currentUser);
+  renderDashboard();
+}
+
+// ═══════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════
+function showAdminLogin() { document.getElementById('adminLoginModal').classList.add('show'); }
+function doAdminLogin() {
+  const p=document.getElementById('adminPass').value;
+  const err=document.getElementById('adminLoginErr');
+  if(p!==ADMIN_PASS) return showAlert(err,'Wrong password','error');
+  closeModal('adminLoginModal');
+  document.getElementById('mainNav').style.display='none';
+  goScreen('screen-admin');
+  renderAdmin();
+}
+function adminLogout() {
+  document.getElementById('mainNav').style.display = currentUser ? 'flex':'none';
+  if(currentUser) { goScreen('screen-deploy'); navGo('deploy'); }
+  else goScreen('screen-auth');
+}
+function renderAdmin() {
+  const users=getUsers();
+  const userList=Object.values(users);
+  const totalDeploys=userList.reduce((a,u)=>a+(u.deploys?u.deploys.length:0),0);
+  const countries=[...new Set(userList.map(u=>u.country).filter(Boolean))];
+
+  document.getElementById('adTotal').textContent=userList.length;
+  document.getElementById('adDeploys').textContent=totalDeploys;
+  document.getElementById('adCountries').textContent=countries.length;
+
+  // User list — show username only, NOT urls (privacy)
+  const ul=document.getElementById('adminUserList');
+  if(!userList.length){
+    ul.innerHTML='<div class="empty-state"><p>No users yet</p></div>';
+  } else {
+    ul.innerHTML=userList.map(u=>`
+      <div class="user-row">
+        <div class="user-avatar">${u.avatar||'😎'}</div>
+        <div class="user-info">
+          <div class="user-name">${escHtml(u.username)}</div>
+          <div class="user-meta">${u.country||'Unknown'} · Joined ${fmtDate(u.joined)}</div>
+        </div>
+        <div class="user-deploys">${u.deploys?u.deploys.length:0} apps</div>
+      </div>`).join('');
+  }
+
+  // Country breakdown
+  const cMap={};
+  userList.forEach(u=>{ if(u.country){cMap[u.country]=(cMap[u.country]||0)+1;} });
+  const sorted=Object.entries(cMap).sort((a,b)=>b[1]-a[1]);
+  const cl=document.getElementById('adminCountryList');
+  cl.innerHTML=sorted.length?sorted.map(([c,n])=>`
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+      <span>${escHtml(c)}</span>
+      <span style="color:var(--gold);font-family:'JetBrains Mono',monospace;">${n} user${n!==1?'s':''}</span>
+    </div>`).join(''):'<p style="color:var(--muted);font-size:12px;">No data</p>';
+}
+
+// ═══════════════════════════════════════
+// MODALS & SETTINGS ACTIONS
+// ═══════════════════════════════════════
+function openAbout() { document.getElementById('aboutModal').classList.add('show'); }
+function rateApp() { document.getElementById('rateModal').classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+document.addEventListener('click', e => {
+  if(e.target.classList.contains('modal-overlay')) e.target.classList.remove('show');
+});
+
+let currentRatingVal=0;
+function setRating(n) {
+  currentRatingVal=n;
+  const msgs=['','Poor','Fair','Good','Great','Excellent!'];
+  document.getElementById('ratingMsg').textContent=msgs[n]||'';
+}
+function submitRating() {
+  if(!currentRatingVal) return alert('Please select a rating.');
+  S.set('wod_rating', currentRatingVal);
+  closeModal('rateModal');
+  alert('Thank you for rating WOD Deployer '+currentRatingVal+' star'+(currentRatingVal!==1?'s':'')+'! — Henry, CEO');
+}
+
+function reportBug() {
+  const subject=encodeURIComponent('WOD Deployer Bug Report');
+  const body=encodeURIComponent('Hi Henry,\n\nI found a bug in WOD Deployer:\n\n[Describe the bug here]\n\nDevice: Android\nVersion: 2.0');
+  window.open('mailto:henryhussein4@gmail.com?subject='+subject+'&body='+body);
+}
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+function showAlert(el, msg, type='error') {
+  el.className='alert '+type+' show';
+  el.textContent=msg;
+  setTimeout(()=>el.classList.remove('show'),5000);
+}
+function toggleField(id, btn) {
+  const inp=document.getElementById(id);
+  inp.type=inp.type==='password'?'text':'password';
+}
+function fmtDate(ts) {
+  const d=new Date(ts);
+  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'});
+}
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
